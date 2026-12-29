@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer
+spec:
+  selector:
+    app.kubernetes.io/name: pgbouncer
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pgbouncer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pgbouncer
+    spec:
+      initContainers:
+        - name: wait-postgresql
+          image: busybox:1.37
+          command: [sh, -c, "until nc -z -w 2 postgresql 5432; do echo 'esperando postgresql'; sleep 2; done"]
+      containers:
+        - name: pgbouncer
+          image: edoburu/pgbouncer:v1.26.2-p0
+          env:
+            - name: DB_HOST
+              value: postgresql
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: dagster
+                  key: POSTGRES_USER
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: dagster
+                  key: POSTGRES_DB
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dagster
+                  key: POSTGRES_PASSWORD
+            - name: AUTH_TYPE
+              value: scram-sha-256
+            - name: POOL_MODE
+              value: session
+            - name: MAX_CLIENT_CONN
+              value: "500"
+            - name: DEFAULT_POOL_SIZE
+              value: "60"
+            - name: IGNORE_STARTUP_PARAMETERS
+              value: extra_float_digits,options
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            tcpSocket:
+              port: 5432
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

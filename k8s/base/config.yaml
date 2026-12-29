@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dagster
+data:
+  DATABASE_HOST: pgbouncer
+  POSTGRES_USER: dagster
+  POSTGRES_DB: dagster
+  REDIS_URL: redis://redis:6379/0
+  MAX_CONCURRENT_RUNS: "10"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgresql-init
+data:
+  measurements.sql: |
+    CREATE TABLE measurements (
+      id bigserial PRIMARY KEY,
+      run_id text NOT NULL,
+      sensor text NOT NULL,
+      value numeric NOT NULL,
+      measured_at timestamptz NOT NULL DEFAULT now()
+    );

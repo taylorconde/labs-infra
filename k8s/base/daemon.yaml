@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dagster-daemon
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dagster-daemon
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dagster-daemon
+    spec:
+      initContainers:
+        - name: wait-code
+          image: busybox:1.37
+          command: [sh, -c, "until nc -z -w 2 dagster-code 4000; do echo 'esperando dagster-code'; sleep 2; done"]
+      containers:
+        - name: dagster-daemon
+          image: dagster-lab:dev
+          imagePullPolicy: Always
+          args: [dagster-daemon, run, -w, workspace.yaml]
+          envFrom:
+            - configMapRef:
+                name: dagster
+            - secretRef:
+                name: dagster
+          resources:
+            requests:
+              cpu: 50m
+              memory: 400Mi
+            limits:
+              memory: 800Mi

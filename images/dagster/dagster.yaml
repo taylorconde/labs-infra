@@ -1,0 +1,45 @@
+storage:
+  postgres:
+    postgres_db:
+      hostname:
+        env: DATABASE_HOST
+      port: 5432
+      username:
+        env: POSTGRES_USER
+      password:
+        env: POSTGRES_PASSWORD
+      db_name:
+        env: POSTGRES_DB
+
+run_launcher:
+  module: dagster_celery.launcher
+  class: CeleryRunLauncher
+  config:
+    broker:
+      env: REDIS_URL
+    backend:
+      env: REDIS_URL
+    config_source:
+      worker_prefetch_multiplier: 1
+      broker_transport_options:
+        priority_steps: [0]
+
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs:
+      env: MAX_CONCURRENT_RUNS
+
+run_monitoring:
+  enabled: true
+  start_timeout_seconds: 1800
+  max_runtime_seconds: 900
+  poll_interval_seconds: 60
+
+compute_logs:
+  module: dagster._core.storage.noop_compute_log_manager
+  class: NoOpComputeLogManager
+
+telemetry:
+  enabled: false
