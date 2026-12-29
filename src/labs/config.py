@@ -45,7 +45,7 @@ class Settings:
     base_memory: str = field(default_factory=lambda: _env("BASE_MEMORY", "6g"))
     burst_memory: str = field(default_factory=lambda: _env("BURST_MEMORY", "12g"))
     base_nodes: int = field(default_factory=lambda: int(_env("BASE_NODES", "2")))
-    min_free_gib: int = field(default_factory=lambda: int(_env("MIN_FREE_GIB", "16")))
+    min_free_gib: int = field(default_factory=lambda: int(_env("MIN_FREE_GIB", "10")))
     batch_runs: int = field(default_factory=lambda: int(_env("BATCH_RUNS", "200")))
     slow_cpus: str = field(default_factory=lambda: _env("SLOW_CPUS", "1"))
     slow_seconds: int = field(default_factory=lambda: int(_env("SLOW_SECONDS", "600")))

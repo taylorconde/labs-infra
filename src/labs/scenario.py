@@ -119,7 +119,11 @@ def run_01(settings: Settings) -> bool:
     LOGS.mkdir(exist_ok=True)
     RUN.mkdir(exist_ok=True)
     logging.basicConfig(
-        filename=LOGS / "autoscaler.log", level=logging.INFO, format="%(asctime)s %(name)s %(message)s", force=True
+        filename=LOGS / "autoscaler.log",
+        filemode="w",
+        level=logging.INFO,
+        format="%(asctime)s %(name)s %(message)s",
+        force=True,
     )
     PID_FILE.write_text(str(os.getpid()))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
