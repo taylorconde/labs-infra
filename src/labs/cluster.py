@@ -139,7 +139,6 @@ def _create_cluster(settings: Settings) -> None:
         "--port", f"127.0.0.1:{HTTP_PORT}:80@server:0",
         "--registry-create", f"{REGISTRY}:127.0.0.1:{REGISTRY_PORT}",
         "--k3s-node-label", "pool=system@server:0",
-        "--k3s-node-label", "pool=stable@agent:0",
         "--k3s-node-label", "svccontroller.k3s.cattle.io/enablelb=true@server:0",
         "--k3s-arg", "--kube-apiserver-arg=event-ttl=6h@server:0",
         "--wait",
@@ -149,6 +148,7 @@ def _create_cluster(settings: Settings) -> None:
     if run(["stat", "--file-system", "--format", "%T", root]).strip() == "btrfs" and Path("/dev/mapper").exists():
         args += ["--volume", "/dev/mapper:/dev/mapper"]
     run(args, timeout=330, show=True)
+    kubectl("label", "node", f"k3d-{CLUSTER}-agent-0", "pool=stable")
 
 
 def _publish_images() -> None:

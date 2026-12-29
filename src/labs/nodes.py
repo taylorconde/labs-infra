@@ -21,14 +21,14 @@ def create(pool: str, settings: Settings) -> str:
             "--cluster", CLUSTER,
             "--role", "agent",
             "--memory", settings.pool_memory(pool),
-            "--k3s-node-label", f"pool={pool}",
-            "--k3s-arg", f"--node-taint={TAINT}",
             "--timeout", "180s",
         ],
         timeout=200,
     )  # fmt: skip
     name = f"k3d-{short}-0"
     _wait_registered(name)
+    kubectl("label", "node", name, f"pool={pool}")
+    kubectl("taint", "node", name, TAINT)
     kubectl("wait", "--for=condition=Ready", f"node/{name}", "--timeout=120s", timeout=130)
     return name
 
