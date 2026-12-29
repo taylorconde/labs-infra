@@ -227,16 +227,20 @@ A validação acontece em dois lugares:
 4. Com a proteção aplicada, os dois nós `base` permanecem e nenhum tenant cai.
 5. `make down` não deixa contêiner, volume nem rede do laboratório.
 
-## Riscos, a validar primeiro
+## Riscos validados
 
-O que foi lido no código do k3d indica que os itens 1 e 2 funcionam, mas nada foi executado. A implementação começa por
-estes pontos, em casa, antes do resto:
+Testados em 2026-12-29 no GitHub Actions, com Docker em ext4 e em btrfs, k3d v5.9.0 e k3s v1.35.12:
 
-1. O limite de memória do k3d aparece como capacidade do nó no Kubernetes?
-2. Um nó criado com `k3d node create` baixa imagens do registry local?
-3. O k3d funciona no disco btrfs, comum no Omarchy? A documentação dele cita a montagem de `/dev/mapper` nos nós.
-4. A rajada gera pods `Pending` com os limites escolhidos?
-5. A lentidão produz sintomas visíveis sem deixar o nó `NotReady`? Se as pausas atrapalharem, fica só o limite de CPU.
+| Pergunta | Resultado |
+|---|---|
+| O limite de memória do k3d aparece como capacidade do nó? | sim, com o valor pedido |
+| Um nó criado depois baixa imagens do registry local? | sim, em poucos segundos |
+| O k3d funciona em btrfs? | sim. Não foi testado com disco criptografado; por segurança, o `make up` monta `/dev/mapper` nos nós quando o disco é btrfs |
+| Pods acima do limite ficam `Pending`? | sim, com `Insufficient memory` |
+| A lentidão mantém o nó `Ready`? | sim, em 3 min de pausas de 10 s a cada 15 s |
+
+O teste também mostrou que o `k3d node create` copia as opções de um nó existente. Por isso label e taint são aplicados
+depois, pelo `kubectl`.
 
 A estimativa de consumo da fase 1 é de 10 a 15 GB de RAM. É uma estimativa, a ser trocada pela medição.
 

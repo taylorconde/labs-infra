@@ -1,5 +1,5 @@
 name: preparar
-description: Instala o k3d e o uv
+description: Instala o k3d, o Helm e o uv
 runs:
   using: composite
   steps:
@@ -14,3 +14,14 @@ runs:
         soma=$(curl -fsSL "$url/checksums.txt" | awk '/k3d-linux-amd64$/ {print $1}')
         echo "$soma  /tmp/k3d" | sha256sum -c -
         sudo install /tmp/k3d /usr/local/bin/k3d
+    - name: Instalar o Helm
+      shell: bash
+      env:
+        VERSAO: v4.3.3
+      run: |
+        pacote="helm-$VERSAO-linux-amd64.tar.gz"
+        curl -fsSL -o "/tmp/$pacote" "https://get.helm.sh/$pacote"
+        curl -fsSL "https://get.helm.sh/$pacote.sha256sum" | (cd /tmp && sha256sum -c -)
+        tar -xzf "/tmp/$pacote" -C /tmp linux-amd64/helm
+        sudo install /tmp/linux-amd64/helm /usr/local/bin/helm
+        helm version --short
