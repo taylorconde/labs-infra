@@ -40,6 +40,9 @@ jobs:
       - run: sudo sysctl fs.inotify.max_user_instances=512
       - run: uv run labs up --tenants tenant-a
       - run: uv run python ci/run_completo.py tenant-a light_job
+      - name: Subir de novo não quebra o que já existe
+        run: uv run labs up --tenants tenant-a
+      - run: uv run python ci/run_completo.py tenant-a batch_job
       - if: failure()
         run: bash ci/diagnostico.sh
       - run: make down

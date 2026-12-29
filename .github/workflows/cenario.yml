@@ -1,8 +1,6 @@
 name: cenario
 on:
   workflow_dispatch:
-  push:
-    branches: [fase-1]
 permissions:
   contents: read
 concurrency:
@@ -30,6 +28,8 @@ jobs:
           exit $codigo
       - run: cat logs/scenario-01.json logs/autoscaler.log
         if: always()
+      - name: Eventos registrados
+        run: bash ci/evidencias.sh depois
       - run: uv run python ci/criterios.py sem-protecao
       - run: make reset
       - run: make protect

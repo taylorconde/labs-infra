@@ -24,7 +24,7 @@ flowchart LR
 
 ## Requisitos
 
-- Linux com Docker e pelo menos 16 GB de memória livre
+- Linux com Docker e pelo menos 10 GB de memória livre
 - `k3d`, `kubectl`, `helm`, `uv` e `make`
 
 No Arch Linux:
@@ -71,6 +71,19 @@ contexto `k3d-labs-infra`, então não tocam em outro cluster.
 | `make reset` | volta ao estado inicial |
 | `make down` | apaga o cluster e o registry |
 | `make test` | testes que não precisam de cluster |
+
+## Ajustes
+
+As medidas do laboratório foram feitas no GitHub Actions, com 4 CPUs: `make up` em cerca de 5 minutos, cenário em 24 minutos
+e pico de 7,3 GB de memória em uso na máquina inteira. Se no seu computador a queda ficar curta ou longa demais, mude a
+intensidade:
+
+```bash
+LABS_SLOW_CPUS=0.5 LABS_SLOW_SECONDS=600 make scenario-01
+```
+
+- `LABS_SLOW_CPUS`: quanta CPU o nó lento recebe. O padrão é `0.3`; quanto menor, mais longa a queda.
+- `LABS_SLOW_SECONDS`: por quantos segundos o nó fica lento. O padrão é `900`.
 
 ## Como o projeto é organizado
 
