@@ -57,6 +57,10 @@ spec:
               value: "500"
             - name: DEFAULT_POOL_SIZE
               value: "60"
+            - name: LOG_CONNECTIONS
+              value: "0"
+            - name: LOG_DISCONNECTIONS
+              value: "0"
             - name: IGNORE_STARTUP_PARAMETERS
               value: extra_float_digits,options
           ports:
