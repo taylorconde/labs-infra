@@ -1,0 +1,45 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: make test
+      - name: Validar os manifestos
+        env:
+          VERSAO: v0.8.0
+        run: |
+          url="https://github.com/yannh/kubeconform/releases/download/$VERSAO"
+          curl -fsSL -o /tmp/kubeconform-linux-amd64.tar.gz "$url/kubeconform-linux-amd64.tar.gz"
+          curl -fsSL "$url/CHECKSUMS" | grep linux-amd64.tar.gz | (cd /tmp && sha256sum -c -)
+          tar -xzf /tmp/kubeconform-linux-amd64.tar.gz -C /tmp kubeconform
+          for tenant in k8s/tenants/*; do
+            kubectl kustomize "$tenant" | /tmp/kubeconform -strict -summary -kubernetes-version 1.35.0 -skip ScaledObject
+          done
+          /tmp/kubeconform -strict -summary k8s/system/headlamp-read-only.yaml
+  um-tenant:
+    needs: testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LABS_MIN_FREE_GIB: "8"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/preparar
+      - run: sudo sysctl fs.inotify.max_user_instances=512
+      - run: uv run labs up --tenants tenant-a
+      - run: uv run python ci/run_completo.py tenant-a light_job
+      - if: failure()
+        run: bash ci/diagnostico.sh
+      - run: make down

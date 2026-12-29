@@ -1,0 +1,16 @@
+name: preparar
+description: Instala o k3d e o uv
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v10.4.2
+    - name: Instalar o k3d
+      shell: bash
+      env:
+        VERSAO: v5.9.0
+      run: |
+        url="https://github.com/k3d-io/k3d/releases/download/$VERSAO"
+        curl -fsSL -o /tmp/k3d "$url/k3d-linux-amd64"
+        soma=$(curl -fsSL "$url/checksums.txt" | awk '/k3d-linux-amd64$/ {print $1}')
+        echo "$soma  /tmp/k3d" | sha256sum -c -
+        sudo install /tmp/k3d /usr/local/bin/k3d
