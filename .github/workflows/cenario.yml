@@ -8,8 +8,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   cenario-01:
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [sem-protecao, com-protecao]
+    name: ${{ matrix.modo }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 75
     env:
       LABS_MIN_FREE_GIB: "8"
     steps:
@@ -20,24 +25,21 @@ jobs:
       - run: uv run python ci/run_completo.py tenant-a light_job
       - name: Consumo com tudo no ar
         run: bash ci/consumo.sh
-      - name: Cenário sem proteção
+      - if: matrix.modo == 'com-protecao'
+        run: make protect
+      - name: Cenário
         run: |
           (while sleep 60; do bash ci/consumo.sh resumo; done) & amostra=$!
           make scenario-01; codigo=$?
           kill $amostra
           exit $codigo
-      - run: cat logs/scenario-01.json logs/autoscaler.log
-        if: always()
+      - if: always()
+        run: cat logs/scenario-01.json logs/autoscaler.log
       - name: Eventos registrados
         run: bash ci/evidencias.sh depois
-      - run: uv run python ci/criterios.py sem-protecao
-      - run: make reset
-      - run: make protect
-      - name: Cenário com proteção
-        run: make scenario-01
-      - run: cat logs/scenario-01.json logs/autoscaler.log
-        if: always()
-      - run: uv run python ci/criterios.py com-protecao
+      - run: uv run python ci/criterios.py ${{ matrix.modo }}
+      - name: Voltar ao estado inicial
+        run: make reset && make status
       - if: failure()
         run: bash ci/diagnostico.sh
       - run: make down
