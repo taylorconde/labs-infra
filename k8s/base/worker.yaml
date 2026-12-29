@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: celery-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: celery-worker
+    spec:
+      terminationGracePeriodSeconds: 45
+      initContainers:
+        - name: wait-dependencies
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - "until nc -z -w 2 redis 6379 && nc -z -w 2 pgbouncer 5432; do echo 'esperando redis e pgbouncer'; sleep 2; done"
+      containers:
+        - name: celery-worker
+          image: dagster-lab:dev
+          imagePullPolicy: Always
+          args: [celery, -A, lab_jobs.celery_app, worker, --concurrency, "1", -Q, dagster, --loglevel, INFO]
+          envFrom:
+            - configMapRef:
+                name: dagster
+            - secretRef:
+                name: dagster
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1Gi

@@ -1,0 +1,13 @@
+nodeSelector:
+  pool: system
+clusterRoleBinding:
+  create: true
+  clusterRoleName: headlamp-read-only
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  hosts:
+    - host: headlamp.localhost
+      paths:
+        - path: /
+          type: Prefix

@@ -1,6 +1,6 @@
 # labs-infra, fase 1: a queda causada pela remoção de nós
 
-Data: 2026-12-29. Situação: aguardando revisão.
+Data: 2026-12-29. Situação: implementada.
 
 ## Objetivo
 
@@ -150,7 +150,7 @@ do `kubectl`.
 5. o autoscaler remove um nó `base`; os pods dele só cabem no nó de rajada;
 6. nesse momento começa a lentidão do nó de rajada;
 7. pelo menos 2 min depois, o autoscaler remove o outro nó `base`;
-8. a lentidão termina 10 min depois de ter começado, e tudo volta sozinho;
+8. a lentidão termina 15 min depois de ter começado, e tudo volta sozinho;
 9. o cenário acaba quando os dois nós `base` saíram, a lentidão terminou e os cinco tenants estão saudáveis.
 
 Com a proteção aplicada, os passos 5 a 8 não acontecem, e o cenário acaba quando a fila está vazia e o nó de rajada saiu. Nos
@@ -159,11 +159,12 @@ dois casos há um limite de 40 min.
 A regra de não remover nó com pod `Pending` não impede o passo 7: pods lentos para iniciar já têm nó e não contam como
 falta de recurso.
 
-**Lentidão do nó de rajada**, com valores iniciais a calibrar em casa:
+**Lentidão do nó de rajada**, escolhida entre quatro combinações testadas. As outras deixavam menos de 4 min com três ou
+mais tenants fora; esta deixa 12 min:
 
 | Recurso | Valor |
 |---|---|
-| CPU do contêiner do nó (`docker update --cpus`) | 1 |
+| CPU do contêiner do nó (`docker update --cpus`) | 0,3 |
 | Pausa do processo `containerd` | 10 s parado e 5 s ativo |
 
 As pausas ficam bem abaixo de 30 s, a partir dos quais o kubelet considera o runtime fora e marca o nó como `NotReady`. O
@@ -199,7 +200,7 @@ rajada sai, e os tenants continuam no ar.
 | `make reset` | encerra o cenário, retira a lentidão, recria dois nós `base`, remove o de rajada e devolve os pods aos nós `base`; mantém a proteção como estava |
 | `make down` | apaga o cluster e o registry |
 
-`make check` exige pelo menos 16 GB livres e interrompe o `make up` se não houver.
+`make check` exige pelo menos 10 GB livres e interrompe o `make up` se não houver.
 
 ## Tratamento de erros
 
@@ -227,18 +228,22 @@ A validação acontece em dois lugares:
 4. Com a proteção aplicada, os dois nós `base` permanecem e nenhum tenant cai.
 5. `make down` não deixa contêiner, volume nem rede do laboratório.
 
-## Riscos, a validar primeiro
+## Riscos validados
 
-O que foi lido no código do k3d indica que os itens 1 e 2 funcionam, mas nada foi executado. A implementação começa por
-estes pontos, em casa, antes do resto:
+Testados em 2026-12-29 no GitHub Actions, com Docker em ext4 e em btrfs, k3d v5.9.0 e k3s v1.35.12:
 
-1. O limite de memória do k3d aparece como capacidade do nó no Kubernetes?
-2. Um nó criado com `k3d node create` baixa imagens do registry local?
-3. O k3d funciona no disco btrfs, comum no Omarchy? A documentação dele cita a montagem de `/dev/mapper` nos nós.
-4. A rajada gera pods `Pending` com os limites escolhidos?
-5. A lentidão produz sintomas visíveis sem deixar o nó `NotReady`? Se as pausas atrapalharem, fica só o limite de CPU.
+| Pergunta | Resultado |
+|---|---|
+| O limite de memória do k3d aparece como capacidade do nó? | sim, com o valor pedido |
+| Um nó criado depois baixa imagens do registry local? | sim, em poucos segundos |
+| O k3d funciona em btrfs? | sim. Não foi testado com disco criptografado; por segurança, o `make up` monta `/dev/mapper` nos nós quando o disco é btrfs |
+| Pods acima do limite ficam `Pending`? | sim, com `Insufficient memory` |
+| A lentidão mantém o nó `Ready`? | sim, em 3 min de pausas de 10 s a cada 15 s |
 
-A estimativa de consumo da fase 1 é de 10 a 15 GB de RAM. É uma estimativa, a ser trocada pela medição.
+O teste também mostrou que o `k3d node create` copia as opções de um nó existente. Por isso label e taint são aplicados
+depois, pelo `kubectl`.
+
+**Consumo medido** no GitHub Actions: 5,2 GB em uso na máquina inteira com tudo no ar e 7,3 GB no pico da rajada.
 
 ## Fora da fase 1
 

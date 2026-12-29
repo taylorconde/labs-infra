@@ -1,0 +1,48 @@
+name: cenario
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cenario-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cenario-01:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      LABS_MIN_FREE_GIB: "8"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/preparar
+      - run: sudo sysctl fs.inotify.max_user_instances=512
+      - run: make up
+      - run: uv run python ci/run_completo.py tenant-a light_job
+      - name: Consumo com tudo no ar
+        run: bash ci/consumo.sh
+      - name: Cenário sem proteção
+        run: |
+          (while sleep 60; do bash ci/consumo.sh resumo; done) & amostra=$!
+          make scenario-01; codigo=$?
+          kill $amostra
+          exit $codigo
+      - run: cat logs/scenario-01.json logs/autoscaler.log
+        if: always()
+      - name: Eventos registrados
+        run: bash ci/evidencias.sh depois
+      - run: uv run python ci/criterios.py sem-protecao
+      - run: make reset
+      - run: make protect
+      - name: Cenário com proteção
+        run: make scenario-01
+      - run: cat logs/scenario-01.json logs/autoscaler.log
+        if: always()
+      - run: uv run python ci/criterios.py com-protecao
+      - if: failure()
+        run: bash ci/diagnostico.sh
+      - run: make down
+      - name: Conferir sobras
+        run: |
+          test -z "$(docker ps -aq)"
+          test -z "$(docker volume ls -q)"
+          ! docker network ls --format '{{.Name}}' | grep k3d

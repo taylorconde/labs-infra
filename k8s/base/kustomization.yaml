@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - config.yaml
+  - postgresql.yaml
+  - pgbouncer.yaml
+  - redis.yaml
+  - code.yaml
+  - webserver.yaml
+  - daemon.yaml
+  - worker.yaml
+  - ingress.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: dagster
+images:
+  - name: busybox
+    newName: labs-registry:5111/busybox
+  - name: postgres
+    newName: labs-registry:5111/postgres
+  - name: redis
+    newName: labs-registry:5111/redis
+  - name: edoburu/pgbouncer
+    newName: labs-registry:5111/edoburu/pgbouncer
+  - name: dagster-lab
+    newName: labs-registry:5111/dagster-lab
+patches:
+  - path: placement.yaml
+    target:
+      kind: Deployment
